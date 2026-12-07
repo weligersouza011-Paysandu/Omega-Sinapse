@@ -16,9 +16,10 @@ services:
     branch: main
     rootDir: .
     # Instala as dependências do front-end (Vite) e gera o build em frontend/dist.
-    buildCommand: npm install --include=dev && npm run build:frontend:install && npm run build
-    # `migrate deploy` garante o schema atualizado antes de aceitar tráfego.
-    startCommand: npm run prisma:deploy && npm start
+    # `migrate deploy` roda no build (uma vez por deploy) e não a cada vez que o
+    # plano gratuito acorda o serviço, o que atrasava a resposta ao /ping.
+    buildCommand: npm install --include=dev && npm run build:frontend:install && npm run build && npm run prisma:deploy
+    startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
     envVars:
