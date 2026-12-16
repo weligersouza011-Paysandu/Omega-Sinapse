@@ -11,6 +11,8 @@ npm-debug.log*
 
 # Leitor de .mpp (Java + MPXJ) instalado no build por scripts/instalarMpxj.js
 vendor/
+# Dependências distribuídas com o Gerador de BM no navegador
+!modules/gerador-bm/client/vendor/
 
 # Connection string da branch de teste do Neon (scripts/testarFase1QqpNeon.js)
 .env.neon-teste
@@ -20,3 +22,10 @@ scripts/saida/
 
 # Quadros originais da capa do login (16 MB): o sistema usa o vídeo gerado em frontend/public/brand/capa
 Omega LOGO/CAPA Login/
+
+# BM: modelos de teste e arquivos gerados, sem dados operacionais no deploy
+modules/gerador-bm/test-fixtures/
+modules/gerador-bm/tests/fixtures/legacy-reference.json
+modules/gerador-bm/test-output/
+modules/gerador-bm/.sites/
+.local/

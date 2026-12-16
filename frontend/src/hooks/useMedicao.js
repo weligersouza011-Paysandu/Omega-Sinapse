@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import api from '../services/api.js';
 import { baixarArquivo } from '../services/cronogramaApi.js';
 
+const CONTRATO_DA_SESSAO = 'sinapse.medicao.contrato';
+
 /* -------------------------------------------------------------------------- */
 /* Camada de dados do Dashboard de Medição (contratos, TACs e boletins)       */
 /* -------------------------------------------------------------------------- */
@@ -312,6 +314,11 @@ export function useDashboardMedicao() {
         setContratos(lista);
         setContratoId((atual) => {
           if (atual && lista.some((contrato) => contrato.id === atual)) return atual;
+          // Keep the selected contract when moving between the two Medição pages.
+          try {
+            const anterior = Number(sessionStorage.getItem(CONTRATO_DA_SESSAO));
+            if (anterior && lista.some(contrato => contrato.id === anterior)) return anterior;
+          } catch { /* The default selection still works without browser storage. */ }
           // Abre o contrato que tem medição (vigente primeiro); contrato novo e vazio não esconde os dados.
           const comDados = lista.filter((contrato) => contrato.quantidade_boletins > 0);
           const escolhido =
@@ -334,6 +341,12 @@ export function useDashboardMedicao() {
       ativo = false;
     };
   }, [versao]);
+
+  useEffect(() => {
+    if (!contratoId) return;
+    try { sessionStorage.setItem(CONTRATO_DA_SESSAO, String(contratoId)); }
+    catch { /* Selection remains available in memory. */ }
+  }, [contratoId]);
 
   useEffect(() => {
     if (!contratoId) {

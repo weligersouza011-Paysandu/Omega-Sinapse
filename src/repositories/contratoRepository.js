@@ -11,7 +11,7 @@ const TRANSACAO_TIMEOUT_MS = 15000;
  * obras vinculadas com o valor vigente do orçamento (base do valor comprometido).
  */
 const INCLUDE_CONTRATO = {
-  _count: { select: { boletins: true, itens_qqp: true, curva_financeira: true } },
+  _count: { select: { boletins: true, itens_qqp: true, curva_financeira: true, apropriacoes: true, modelos_apropriacao: true } },
   aditivos: {
     orderBy: [{ data_assinatura: 'asc' }, { id: 'asc' }],
     include: { usuario: { select: { nome: true } } },
@@ -29,15 +29,33 @@ const INCLUDE_CONTRATO = {
 
 /** Lista os contratos com aditivos e obras vinculadas. */
 async function findAll() {
-  return prisma.contrato.findMany({
+  const registros = await prisma.contrato.findMany({
     orderBy: [{ data_inicio: 'desc' }, { id: 'desc' }],
     include: INCLUDE_CONTRATO,
   });
+  const contagens = await contarDadosGerador();
+  return registros.map(registro => ({ ...registro, ...contagens.get(registro.id) }));
 }
 
 /** Busca um contrato com aditivos e obras vinculadas (ou null). */
 async function findById(id) {
-  return prisma.contrato.findUnique({ where: { id }, include: INCLUDE_CONTRATO });
+  const registro = await prisma.contrato.findUnique({ where: { id }, include: INCLUDE_CONTRATO });
+  if (!registro) return null;
+  const contagens = await contarDadosGerador(id);
+  return { ...registro, ...contagens.get(id) };
+}
+
+async function contarDadosGerador(id = null) {
+  const rows = await prisma.$queryRaw`
+    SELECT c.contrato_id, count(DISTINCT w.workspace_id)::int AS quantidade_ambientes_bm,
+      count(DISTINCT t.sha256)::int AS quantidade_modelos_bm
+    FROM bmm.sinapse_contracts c
+    LEFT JOIN bmm.workspaces w USING(owner_id)
+    LEFT JOIN bmm.template_files t USING(owner_id)
+    WHERE (${id}::integer IS NULL OR c.contrato_id = ${id})
+    GROUP BY c.contrato_id
+  `;
+  return new Map(rows.map(row => [row.contrato_id, row]));
 }
 
 async function findByIdVale(idVale) {
@@ -154,7 +172,10 @@ async function resumirDependencias(id) {
     prisma.curvaFinanceiraContrato.count({ where: { contrato_id: id } }),
     prisma.recursoObraQqp.count({ where: { item: { contrato_id: id } } }),
   ]);
-  return { boletins, aditivos, obras, itens_qqp: itensQqp, curva_ciclos: curva, recursos_em_uso: recursosEmUso };
+  const gerador = (await contarDadosGerador(id)).get(id);
+  return { boletins, aditivos, obras, itens_qqp: itensQqp, curva_ciclos: curva, recursos_em_uso: recursosEmUso,
+    ambientes_bm: gerador?.quantidade_ambientes_bm || 0, modelos_bm: gerador?.quantidade_modelos_bm || 0,
+    apropriacoes: await prisma.apropriacao.count({where:{contrato_id:id}}), modelos_apropriacao:await prisma.modeloApropriacao.count({where:{contrato_id:id}}) };
 }
 
 /** Exclui o contrato; boletins, TACs, QQP e curva saem em cascata e as obras ficam sem contrato. */

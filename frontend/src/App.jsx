@@ -19,6 +19,7 @@ const Obras = lazy(() => import('./pages/Obras.jsx'));
 const DetalheObra = lazy(() => import('./pages/DetalheObra.jsx'));
 const DashboardPlanejamento = lazy(() => import('./pages/DashboardPlanejamento.jsx'));
 const Medicao = lazy(() => import('./pages/Medicao.jsx'));
+const Apropriacao = lazy(() => import('./pages/Apropriacao.jsx'));
 const UsuariosPage = lazy(() => import('./pages/UsuariosPage.jsx'));
 const GestaoDemandasView = lazy(() => import('./pages/GestaoDemandasView.jsx'));
 const MeuPerfil = lazy(() => import('./pages/MeuPerfil.jsx'));
@@ -35,7 +36,7 @@ function PaginaCarregando() {
     </div>
   );
 }
-import { MODULOS, rotaInicial } from './config/modulos.js';
+import { MODULOS, encontrarSecaoAtiva, rotaInicial } from './config/modulos.js';
 import { MODO_DEMO, BYPASS_LOGIN } from './config/demo.js';
 
 /** Selo de ambiente exibido na barra de cabeçalho. */
@@ -91,6 +92,7 @@ function AppLayoutConteudo() {
   const moduloAtual = local.pathname.startsWith('/perfil')
     ? { label: 'Meu perfil', descricao: 'Foto, dados de contato e senha.' }
     : MODULOS.find((modulo) => local.pathname.startsWith(modulo.rota)) || MODULOS[0];
+  const secaoAtual = encontrarSecaoAtiva(MODULOS, local.pathname) || moduloAtual;
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-100">
@@ -107,7 +109,7 @@ function AppLayoutConteudo() {
                 Sinapse
               </p>
               <h1 className="truncate text-lg font-bold tracking-tight text-slate-800">
-                {moduloAtual.label}
+                {secaoAtual.label}
               </h1>
             </div>
           )}
@@ -115,7 +117,7 @@ function AppLayoutConteudo() {
           <div className="flex shrink-0 items-center gap-3">
             {conteudoCabecalho ? null : (
               <p className="hidden max-w-xs truncate text-xs text-slate-400 lg:block">
-                {moduloAtual.descricao}
+                {secaoAtual.descricao}
               </p>
             )}
             <span
@@ -194,6 +196,8 @@ export default function App() {
         <Route path="/planejamento" element={<RotaPorPagina pagina="planejamento"><DashboardPlanejamento /></RotaPorPagina>} />
         <Route path="/demandas" element={<RotaPorPagina pagina="demandas"><GestaoDemandasView /></RotaPorPagina>} />
         <Route path="/medicao" element={<RotaPorPagina pagina="medicao"><Medicao /></RotaPorPagina>} />
+        <Route path="/medicao/gerador-bm/*" element={<RotaPorPagina pagina="medicao"><RotaPorPerfil perfis={['SUPERVISOR', 'ADMIN']}><Medicao exibirGerador /></RotaPorPerfil></RotaPorPagina>} />
+        <Route path="/medicao/apropriacao/*" element={<RotaPorPagina pagina="medicao"><RotaPorPerfil perfis={['PLANEJADOR', 'SUPERVISOR', 'ADMIN']}><Apropriacao /></RotaPorPerfil></RotaPorPagina>} />
         <Route path="/rdo" element={<RotaPorPagina pagina="rdo"><RdoLista /></RotaPorPagina>} />
         <Route path="/rdo/obra/:obraId" element={<RotaPorPagina pagina="rdo"><RdoObra /></RotaPorPagina>} />
         <Route path="/rdo/novo" element={<RotaPorPagina pagina="rdo"><RdoDetalhe key="rdo-novo" novo /></RotaPorPagina>} />

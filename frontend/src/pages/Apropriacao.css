@@ -1,0 +1,40 @@
+.ap-page h2 { @apply text-sm font-bold text-slate-800; }
+.ap-header { @apply flex flex-wrap items-start justify-between gap-5; }
+.ap-toolbar { @apply flex flex-wrap items-center gap-2; }
+.ap-field { @apply flex min-w-0 flex-col gap-1.5 text-xs font-medium text-slate-600; }
+.ap-field input,.ap-field select,.ap-filter { @apply min-h-9 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-omega-500 focus:ring-1 focus:ring-omega-500 disabled:opacity-50; }
+.ap-header > div:last-child > .ap-field { display:none; }
+.ap-header select { max-width:320px; }
+.ap-check { @apply flex min-h-9 items-center gap-2 text-xs text-slate-600; }
+.ap-check input,.ap-resource-list input { @apply h-4 w-4 accent-omega-600; }
+.ap-search { @apply flex min-w-56 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-400; }
+.ap-search input { @apply min-w-0 bg-transparent text-sm text-slate-800 outline-none; }
+.ap-context { @apply flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600; }
+.ap-context strong { @apply rounded bg-omega-50 px-2 py-1 text-omega-700; }
+.ap-kpis { @apply grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4; }
+.ap-two { @apply grid grid-cols-1 gap-5 xl:grid-cols-2; }
+.ap-form-grid { @apply grid grid-cols-1 gap-4 sm:grid-cols-2; }
+.ap-description { @apply text-xs leading-relaxed text-slate-500; }
+.ap-table-wrap { @apply overflow-hidden rounded-lg border border-slate-200 bg-white; }
+.ap-table { @apply w-full border-collapse whitespace-nowrap text-xs text-slate-700; }
+.ap-table th { @apply sticky top-0 border-b border-slate-200 bg-slate-50 px-3 py-3 text-left font-semibold text-slate-500; }
+.ap-table td { @apply border-b border-slate-100 px-3 py-2.5; max-width:440px; overflow:hidden; text-overflow:ellipsis; }
+.ap-table tr:hover td { @apply bg-slate-50; }
+.ap-table td.ap-number { @apply text-right tabular-nums; }
+.ap-pagination { @apply flex items-center justify-between gap-3 bg-slate-50 px-4 py-3 text-xs text-slate-500; }
+.ap-pagination button { @apply rounded px-2 py-1 hover:bg-slate-200 disabled:opacity-40; }
+.ap-icon { @apply rounded p-1.5 hover:bg-slate-200; }
+.ap-modal { @apply p-5; }
+.ap-modal-actions { @apply mt-6 flex justify-end gap-2 border-t border-slate-200 pt-4; }
+.ap-composition { @apply mt-4 space-y-2 text-xs; }
+.ap-composition > div { @apply flex justify-between gap-4 border-b border-slate-100 pb-2; }
+.ap-composition dt { @apply text-slate-500; }
+.ap-composition dd { @apply font-semibold tabular-nums text-slate-700; }
+.ap-resource-list { @apply mt-3 max-h-80 overflow-y-auto rounded border border-slate-200; }
+.ap-resource-list label { @apply flex cursor-pointer items-center gap-3 border-b border-slate-100 p-3 hover:bg-slate-50; }
+.ap-resource-list strong { @apply block text-xs font-medium text-slate-700; }
+.ap-resource-list small { @apply mt-1 block text-xs text-slate-500; }
+.ap-point-filters { @apply grid gap-3 sm:grid-cols-2 xl:grid-cols-4; }
+.ap-point-name { @apply min-w-40; }
+.ap-point-name small { @apply mt-1 block text-[10px] text-slate-500; }
+.ap-point-issues { @apply min-w-64 max-w-sm space-y-1 whitespace-normal text-[11px] leading-relaxed text-amber-800; }

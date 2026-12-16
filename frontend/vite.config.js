@@ -14,7 +14,12 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] },
     proxy: {
+      '/gerador-bm': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,

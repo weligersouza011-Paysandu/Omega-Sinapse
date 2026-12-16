@@ -25,7 +25,7 @@ export default function HistoricoContratos({ contratos, contratoAbertoId, podeGe
   const [contratoTacId, setContratoTacId] = useState(null);
 
   const temDados = (contrato) =>
-    contrato.quantidade_boletins + contrato.aditivos.length + contrato.quantidade_itens_qqp > 0 || contrato.possui_curva;
+    contrato.quantidade_boletins + contrato.aditivos.length + contrato.quantidade_itens_qqp + (contrato.quantidade_ambientes_bm || 0) + (contrato.quantidade_modelos_bm || 0) + (contrato.quantidade_apropriacoes || 0) + (contrato.quantidade_modelos_apropriacao || 0) > 0 || contrato.possui_curva;
 
   function pedirExclusao(contrato) {
     setConfirmacao('');
@@ -179,6 +179,10 @@ export default function HistoricoContratos({ contratos, contratoAbertoId, podeGe
                   <li className="flex justify-between py-0.5"><span>Termos aditivos (TAC)</span><strong>{excluir.aditivos.length}</strong></li>
                   <li className="flex justify-between py-0.5"><span>Itens do QQP</span><strong>{excluir.quantidade_itens_qqp}</strong></li>
                   <li className="flex justify-between py-0.5"><span>Curva financeira</span><strong>{excluir.possui_curva ? 'sim' : 'não'}</strong></li>
+                  <li className="flex justify-between py-0.5"><span>Medições do gerador de BM</span><strong>{excluir.quantidade_ambientes_bm || 0}</strong></li>
+                  <li className="flex justify-between py-0.5"><span>Modelos XLSX do gerador</span><strong>{excluir.quantidade_modelos_bm || 0}</strong></li>
+                  <li className="flex justify-between py-0.5"><span>Apropriações</span><strong>{excluir.quantidade_apropriacoes || 0}</strong></li>
+                  <li className="flex justify-between py-0.5"><span>Modelos de apropriação</span><strong>{excluir.quantidade_modelos_apropriacao || 0}</strong></li>
                 </ul>
                 {excluir.obras.length ? (
                   <p className="text-xs text-slate-600">

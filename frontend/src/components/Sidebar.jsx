@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { MODULOS, moduloLiberado } from '../config/modulos.js';
 import { MODO_DEMO, BYPASS_LOGIN } from '../config/demo.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -41,6 +42,76 @@ function Icone({ caminho, className }) {
 
 const ICONE_SETA = 'M15 6l-6 6 6 6';
 const ICONE_SAIR = 'M14 8V6a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2M9 12h11m0 0-3-3m3 3-3 3';
+
+/** Expands in place; a submenu item selects the destination. */
+function GrupoModulo({ modulo, recolhido, onExpandir, usuario, nivel = 0 }) {
+  const { pathname } = useLocation();
+  const ativo = pathname === modulo.rota || pathname.startsWith(`${modulo.rota}/`);
+  const [aberto, setAberto] = useState(ativo);
+  const itens = modulo.submenu.filter(item => !item.perfis || item.perfis.includes(usuario?.perfil));
+  const submenuId = `submenu-${modulo.id}`;
+
+  useEffect(() => {
+    if (ativo) setAberto(true);
+  }, [pathname, ativo]);
+
+  function alternar() {
+    if (recolhido) {
+      setAberto(true);
+      onExpandir?.();
+      return;
+    }
+    setAberto(valor => !valor);
+  }
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={alternar}
+        title={modulo.label}
+        aria-label={modulo.label}
+        aria-expanded={!recolhido && aberto}
+        aria-controls={submenuId}
+        className={[
+          'flex w-full items-center rounded-md font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/50',
+          nivel ? 'min-h-9 py-2 text-xs' : 'h-10 text-sm',
+          recolhido ? 'justify-center px-0' : nivel ? 'gap-2 px-2.5' : 'gap-3 px-3',
+          ativo ? (nivel ? 'bg-white/10 text-white' : 'bg-omega-600 text-white shadow-sm') : 'text-slate-300 hover:bg-white/10 hover:text-white',
+        ].join(' ')}
+      >
+        <Icone caminho={modulo.icone} className={`${nivel ? 'h-4 w-4' : 'h-5 w-5'} shrink-0`} />
+        {recolhido ? null : (
+          <>
+            <span className="min-w-0 flex-1 truncate text-left">{modulo.label}</span>
+            <Icone caminho="m9 5 7 7-7 7" className={`h-4 w-4 shrink-0 transition-transform ${aberto ? 'rotate-90' : ''}`} />
+          </>
+        )}
+      </button>
+      <ul id={submenuId} aria-label={modulo.label} hidden={recolhido || !aberto} className={`mb-2 mt-1 space-y-1 border-l border-white/15 pl-2 ${nivel ? 'ml-2' : 'ml-5'}`}>
+        {itens.map(item => item.submenu?.length ? (
+          <GrupoModulo key={item.id} modulo={item} recolhido={recolhido} onExpandir={onExpandir} usuario={usuario} nivel={nivel + 1} />
+        ) : (
+          <li key={item.id}>
+            <NavLink
+              to={item.rota}
+              end={item.fim ?? true}
+              title={item.descricao}
+              className={({ isActive }) => [
+                'flex min-h-9 items-center gap-2 rounded-md px-2.5 py-2 text-xs font-semibold transition',
+                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/50',
+                isActive ? 'bg-white/15 text-white' : 'text-slate-400 hover:bg-white/10 hover:text-white',
+              ].join(' ')}
+            >
+              <Icone caminho={item.icone} className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 truncate">{item.label}</span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
 
 /**
  * Sidebar lateral retrátil (colapsável).
@@ -123,6 +194,10 @@ export default function Sidebar({ recolhido = false, onToggle }) {
         <ul className="space-y-1">
           {modulosVisiveis.map((modulo) => {
             const alinhamento = recolhido ? 'justify-center px-0' : 'gap-3 px-3';
+
+            if (modulo.ativo && modulo.submenu?.length) {
+              return <GrupoModulo key={modulo.id} modulo={modulo} recolhido={recolhido} onExpandir={onToggle} usuario={usuario} />;
+            }
 
             // Módulos ainda não implementados: visíveis, porém desabilitados.
             if (!modulo.ativo) {

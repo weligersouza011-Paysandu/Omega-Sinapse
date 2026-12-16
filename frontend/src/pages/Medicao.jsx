@@ -12,6 +12,7 @@ import KpisMedicao from '../components/medicao/KpisMedicao.jsx';
 import ModalBoletim from '../components/medicao/ModalBoletim.jsx';
 import HistoricoBoletins from '../components/medicao/HistoricoBoletins.jsx';
 import HistoricoContratos from '../components/medicao/HistoricoContratos.jsx';
+import GeradorBm from '../components/medicao/GeradorBm.jsx';
 import ModalContrato from '../components/medicao/ModalContrato.jsx';
 import ModalItemBoletim from '../components/medicao/ModalItemBoletim.jsx';
 import ModalImportarPlanilhas from '../components/medicao/ModalImportarPlanilhas.jsx';
@@ -38,7 +39,7 @@ const ROTULO_STATUS = { APROVADO: 'aprovado', REJEITADO: 'rejeitado', EM_ANALISE
  * por SS e Curva S financeira. SUPERVISOR e ADMIN também cadastram contratos,
  * registram TACs, vinculam obras e lançam/aprovam boletins.
  */
-export default function Medicao() {
+export default function Medicao({ exibirGerador = false }) {
   const toast = useToast();
   const { usuario } = useAuth();
   const podeGerir = PERFIS_QUE_GEREM_MEDICAO.includes(usuario?.perfil);
@@ -65,11 +66,11 @@ export default function Medicao() {
 
   useEffect(() => {
     const anterior = document.title;
-    document.title = 'Medição · Sinapse';
+    document.title = exibirGerador ? 'Gerador de BM · Sinapse' : 'Medição · Sinapse';
     return () => {
       document.title = anterior;
     };
-  }, []);
+  }, [exibirGerador]);
 
   const contrato = contratos.find((item) => item.id === contratoId) || null;
 
@@ -118,7 +119,7 @@ export default function Medicao() {
     <div className="w-full space-y-4 pb-4 sm:space-y-5">
       <header className="card flex flex-wrap items-end justify-between gap-4 p-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Medição e projeção financeira</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{exibirGerador ? 'Medição · Gerador de BM' : 'Medição e projeção financeira'}</p>
           <h2 className="mt-0.5 text-lg font-bold text-slate-800">
             {contrato ? `${contrato.id_vale} · ${contrato.descricao}` : 'Dashboard de Medição'}
           </h2>
@@ -148,14 +149,14 @@ export default function Medicao() {
             </label>
           ) : null}
 
-          {usuario?.perfil === 'ADMIN' ? (
+          {!exibirGerador && usuario?.perfil === 'ADMIN' ? (
             <button type="button" className="btn-neutro" onClick={() => setDialogo('importar')}>
               <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               Importar planilhas
             </button>
           ) : null}
 
-          {podeGerir ? (
+          {!exibirGerador && podeGerir ? (
             <>
               <button type="button" className="btn-neutro" onClick={() => setDialogo('contrato')}>
                 <FilePlus2 className="h-4 w-4" aria-hidden="true" />
@@ -194,7 +195,7 @@ export default function Medicao() {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Seções da medição" className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
+      {!exibirGerador ? <div role="tablist" aria-label="Seções da medição" className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
         {[
           ['dashboard', 'Dashboard de medição'],
           ['saude', 'Saúde contratual e TACs'],
@@ -215,7 +216,7 @@ export default function Medicao() {
             {rotulo}
           </button>
         ))}
-      </div>
+      </div> : null}
 
       {erro ? (
         <div className="card flex flex-col gap-3 border-red-200 bg-red-50 p-4 sm:flex-row sm:items-start sm:justify-between">
@@ -233,7 +234,11 @@ export default function Medicao() {
         </div>
       ) : null}
 
-      {aba === 'saude' ? (
+      {exibirGerador && podeGerir ? (
+        contrato ? <GeradorBm key={contrato.id} contrato={contrato} onPublicado={recarregar} /> : (
+          <div className="card p-8 text-center text-sm text-slate-500">Selecione ou cadastre um contrato para gerar os arquivos do BM.</div>
+        )
+      ) : aba === 'saude' ? (
         contrato && dados ? (
           <EstudoSaudeContratual contrato={contrato} curva={dados.curva_s || []} />
         ) : (

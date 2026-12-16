@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#9B142D"><meta name="description" content="BMM por SS e fechamento das medições contratuais da Ômega.">
+  <title>Ômega · Medições</title>
+  <script>if(new URLSearchParams(location.search).has('contrato'))document.documentElement.classList.add('sinapse-embedded');</script>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./manual-inputs.css"><link rel="stylesheet" href="./measurements.css"><link rel="stylesheet" href="./sinapse-theme.css">
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <div id="app"><div class="startup"><span class="logo-mark">Ω</span><h1>Ômega · Medições</h1><p>Carregando sua medição…</p></div></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <dialog id="dialog"></dialog>
+  <input id="file-input" type="file" accept=".xlsx,.json" multiple hidden>
+  <input id="template-input" type="file" accept=".xlsx" hidden>
+  <script type="module" src="./app.mjs"></script>
+</body></html>

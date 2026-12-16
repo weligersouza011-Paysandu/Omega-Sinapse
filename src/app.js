@@ -15,7 +15,8 @@ const tarefaRoutes = require('./routes/tarefaRoutes');
 const cronogramaRoutes = require('./routes/cronogramaRoutes');
 const contratoRoutes = require('./routes/contratoRoutes');
 const projecaoBmmRoutes = require('./routes/projecaoBmmRoutes');
-const { autenticar, acessoCliente, bloquearPerfis } = require('./middlewares/auth');
+const geradorBmRoutes = require('./routes/geradorBmRoutes');
+const { autenticar, autorizar, acessoCliente, bloquearPerfis } = require('./middlewares/auth');
 const rdoRoutes = require('./routes/rdoRoutes');
 const programacaoRoutes = require('./routes/programacaoRoutes');
 const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
@@ -24,6 +25,9 @@ const { errorHandler, notFoundHandler } = require('./middlewares/errorHandler');
 const semEncarregado = bloquearPerfis('ENCARREGADO');
 
 const app = express();
+
+app.use('/api/contratos/:id/gerador-bm', autenticar, semEncarregado, acessoCliente('medicao'), autorizar('SUPERVISOR', 'ADMIN'), geradorBmRoutes);
+app.use('/api/contratos/:id/apropriacoes', autenticar, semEncarregado, acessoCliente('medicao'), autorizar('PLANEJADOR', 'SUPERVISOR', 'ADMIN'), require('./routes/apropriacaoRoutes'));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -107,6 +111,10 @@ app.use('/api/programacoes', autenticar, semEncarregado, acessoCliente(), progra
 const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
 const frontendIndex = path.join(frontendDist, 'index.html');
 
+// The existing BMM application keeps its own CSS and worker, within the Medição tab.
+app.use('/gerador-bm', express.static(path.join(__dirname, '../modules/gerador-bm/client'), {
+  setHeaders(res) { res.set('X-Content-Type-Options', 'nosniff'); res.set('Cache-Control', 'no-cache'); },
+}));
 app.use(express.static(frontendDist));
 
 // SPA fallback: qualquer rota não-API que não seja um arquivo estático recebe

@@ -1,5 +1,11 @@
 # LOCAL_SETUP — Synapse (Omega Track)
 
+> Ambiente local de BM já preparado: banco `omega_sinapse_teste` em
+> `127.0.0.1:55432`, com as migrações aplicadas e uma cópia das medições do
+> bmm-app. Execute `Iniciar ambiente de teste.cmd` e consulte
+> `.local/acesso-teste.json` para entrar. A integração está documentada em
+> [modules/gerador-bm/README.md](modules/gerador-bm/README.md).
+
 Guia passo a passo para rodar o projeto **Synapse** (Orçamentos / Obras) na sua
 máquina: back-end **Node + Express + Prisma**, banco **Neon PostgreSQL** e
 front-end **React + Vite + Tailwind**.

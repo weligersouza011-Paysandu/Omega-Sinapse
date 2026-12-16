@@ -1,0 +1,33 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http'),{randomUUID}=require('node:crypto');
+const url=process.env.TEST_DATABASE_URL||'';
+const safe=(()=>{try{const u=new URL(url);return ['localhost','127.0.0.1'].includes(u.hostname)&&/test|teste/i.test(u.pathname);}catch{return false;}})();
+
+test('Metrics: fluxo HTTP autenticado importa, confirma alterações, mantém revisão e protege o encerramento',{skip:!safe&&'exige TEST_DATABASE_URL local'},async t=>{
+ process.env.DATABASE_URL=url;process.env.AUTH_BYPASS='false';const previousUrl=process.env.METRICS_API_URL;
+ let rows=[{id:1,data_registro:'2026-11-26',chave_funcionario:'NOM_TESTE_API',nome_funcionario:'Teste API',entrada1:'07:00',saida2:'19:00',adicional_noturno:0.5/24,status:'PRESENTE',lote_id:'l1',atualizado_em:'2026-11-27T00:00:00Z'}],remoteCalls=[];
+ const remote=http.createServer((req,res)=>{remoteCalls.push({method:req.method,url:req.url});res.setHeader('Content-Type','application/json');res.end(JSON.stringify({success:true,registros:rows}));});remote.listen(0,'127.0.0.1');await new Promise(r=>remote.once('listening',r));process.env.METRICS_API_URL=`http://127.0.0.1:${remote.address().port}/login.html`;
+ const prisma=require('../src/config/prisma'),app=require('../src/app'),jwt=require('jsonwebtoken'),{obterJwtSecret}=require('../src/config/jwtSecret');const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));let contract,user;
+ t.after(async()=>{await new Promise(r=>server.close(r));await new Promise(r=>remote.close(r));if(contract)await prisma.contrato.delete({where:{id:contract.id}});if(user)await prisma.usuario.delete({where:{id:user.id}});await prisma.$disconnect();if(previousUrl)process.env.METRICS_API_URL=previousUrl;else delete process.env.METRICS_API_URL;});
+ user=await prisma.usuario.create({data:{nome:'Teste Metrics',email:`metrics.${randomUUID()}@teste.local`,senha_hash:'nao-utilizavel',perfil:'ADMIN'}});contract=await prisma.contrato.create({data:{id_vale:'MET-'+randomUUID().slice(0,8),descricao:'Contrato teste Metrics',valor_inicial:100000,data_inicio:new Date('2026-01-01'),data_fim:new Date('2027-12-31')}});
+ const token=jwt.sign({sub:String(user.id),perfil:'ADMIN'},await obterJwtSecret(),{expiresIn:'5m'}),base=`http://127.0.0.1:${server.address().port}/api/contratos/${contract.id}/apropriacoes`;
+ async function req(route,method='GET',body,auth=token){return fetch(base+route,{method,headers:{Authorization:'Bearer '+auth,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});}
+ async function ok(route,method,body){const r=await req(route,method,body);assert.ok(r.ok,await r.clone().text());return r.json();}
+ assert.equal((await fetch(base+'/integracoes/metrics')).status,401);assert.equal((await ok('/integracoes/metrics')).configurado,true);
+ let row=await ok('','POST',{numero:'1',inicio:'2026-11-16',fim:'2026-12-15'});const id=row.id,prefix='/'+id;
+ row.documento.recursos=[{id:'1',matricula:'123',nome:'Teste API',codigoItem:'2.2.1.1.99',tipo:'MOD'}];row.documento.itens=[{codigo:'2.2.1.1.99',descricao:'Mecânico',unidade:'Homemxmês',preco:'2100',quantidade:'1',tipo:'MOD'}];row.documento.tarifasAdicionais={'2.2.1.1.99':{20:'2',50:'5',100:'10'}};row=await ok(prefix,'PUT',{documento:row.documento,expectedRevision:row.revisao});
+ const pull=(extra={})=>({inicio:'2026-11-26',fim:'2026-11-26',expectedRevision:row.revisao,...extra});
+ assert.equal((await req(prefix+'/ponto-metrics','POST',pull({inicio:'2026-10-01'}))).status,400);
+ row=await ok(prefix+'/ponto-metrics','POST',pull());assert.equal(row.documento.pontos[0].extra50,'2');assert.equal(row.documento.pontos[0].noturno,'0.5');assert.equal(row.documento.pontos[0].matricula,'123');assert.equal(row.documento.fluxoDiario.dias['2026-11-26'].fontes.ponto.origem,'metrics');
+ const whole=await ok(prefix+'/ponto-metrics','POST',pull({inicio:'2026-11-16',fim:'2026-12-15'}));assert.deepEqual(whole.importacao.datas,['2026-11-26']);assert.equal(whole.importacao.semAlteracoes,true);
+ let revision=row.revisao;const repeat=await ok(prefix+'/ponto-metrics','POST',pull());assert.equal(repeat.importacao.semAlteracoes,true);assert.equal(repeat.revisao,revision);
+ const {pathToFileURL}=require('node:url'),path=require('node:path');const load=name=>import(pathToFileURL(path.resolve(__dirname,'../modules/apropriacao',name)).href),{modeloDiario,prepararDestinos,aplicarDecisao}=await load('fluxo-diario.mjs'),{calculateDocument}=await load('calculos.mjs');
+ const model=modeloDiario(row.documento,'2026-11-26').pessoas[0],destinos=[{ss:'SS016/26',percentual:'100'}],doc=aplicarDecisao(row.documento,model,{destinos},prepararDestinos(row.documento,model,{destinos},calculateDocument(row.documento)));row=await ok(prefix,'PUT',{documento:doc,expectedRevision:row.revisao});assert.equal(row.calculo.resumo.adicionais['50'],'2');
+ rows[0].saida2='20:00';let preview=await ok(prefix+'/ponto-metrics','POST',pull());assert.equal(preview.confirmacaoNecessaria,true);assert.equal((await ok(prefix)).revisao,row.revisao);
+ rows[0].saida2='21:00';let newer=await ok(prefix+'/ponto-metrics','POST',pull({confirmar:true,fonteHash:preview.fonteHash}));assert.equal(newer.confirmacaoNecessaria,true);assert.notEqual(newer.fonteHash,preview.fonteHash);
+ revision=row.revisao;row=await ok(prefix+'/ponto-metrics','POST',pull({confirmar:true,fonteHash:newer.fonteHash}));assert.equal(row.documento.pontos[0].extra50,'4');assert.equal(row.documento.lancamentos[0].aprovado,false);assert.equal(row.calculo.resumo.total,'0');assert.equal((await req(prefix+'/ponto-metrics','POST',pull({expectedRevision:revision}))).status,409);
+ // Complete the day and verify that fetching an identical point is harmless.
+ let next=structuredClone(row.documento);const person=modeloDiario(next,'2026-11-26').pessoas[0];next=aplicarDecisao(next,person,{destinos},prepararDestinos(next,person,{destinos},calculateDocument(next)));const day=next.fluxoDiario.dias['2026-11-26'];day.fontes.rdo={registros:[]};day.fontes.partes={registros:[]};day.encerrado=true;row=await ok(prefix,'PUT',{documento:next,expectedRevision:row.revisao});assert.equal((await ok(prefix+'/ponto-metrics','POST',pull())).importacao.semAlteracoes,true);rows[0].saida2='22:00';assert.equal((await req(prefix+'/ponto-metrics','POST',pull({confirmar:true}))).status,422);
+ assert.ok(remoteCalls.length>0);assert.ok(remoteCalls.every(c=>c.method==='GET'&&c.url.startsWith('/api/dados/checar?data=')));
+ const denied=jwt.sign({sub:String(user.id),perfil:'ORCAMENTISTA'},await obterJwtSecret(),{expiresIn:'5m'});assert.equal((await req(prefix+'/ponto-metrics','POST',pull(),denied)).status,403);
+});

@@ -122,6 +122,10 @@ function montarContrato(registro) {
     em_vigencia: inicio <= hoje && hoje <= fim,
     quantidade_boletins: contagem?.boletins ?? 0,
     quantidade_itens_qqp: contagem?.itens_qqp ?? 0,
+    quantidade_ambientes_bm: contrato.quantidade_ambientes_bm ?? 0,
+    quantidade_modelos_bm: contrato.quantidade_modelos_bm ?? 0,
+    quantidade_apropriacoes: contagem?.apropriacoes ?? 0,
+    quantidade_modelos_apropriacao: contagem?.modelos_apropriacao ?? 0,
     possui_curva: (contagem?.curva_financeira ?? 0) > 0,
     created_at: contrato.created_at,
     updated_at: contrato.updated_at,
@@ -270,12 +274,12 @@ async function excluirContrato(idParam, query = {}, usuario) {
     );
   }
 
-  const temDados = dependencias.boletins + dependencias.aditivos + dependencias.itens_qqp + dependencias.curva_ciclos > 0;
+  const temDados = dependencias.boletins + dependencias.aditivos + dependencias.itens_qqp + dependencias.curva_ciclos + (dependencias.ambientes_bm || 0) + (dependencias.modelos_bm || 0) + (dependencias.apropriacoes || 0) + (dependencias.modelos_apropriacao || 0) > 0;
   const forcar = String(query?.forcar ?? '').toLowerCase() === 'true';
   if (temDados && !forcar) {
     throw new AppError(
       409,
-      'Este contrato tem boletins, TACs ou curva cadastrados. Confirme a exclusão para apagar tudo.',
+      'Este contrato tem boletins, TACs, curva, apropriações ou dados do gerador de BM. Confirme a exclusão para apagar tudo.',
       dependencias
     );
   }

@@ -46,6 +46,8 @@ export default function Dropdown({
   textoVazio = 'Nenhuma opção disponível',
   carregando = false,
   disabled = false,
+  className = 'campo',
+  ariaLabel,
 }) {
   const idGerado = useId();
   const identificador = id || idGerado;
@@ -187,11 +189,12 @@ export default function Dropdown({
         ref={registrarGatilho}
         id={identificador}
         className={[
-          'campo flex items-center justify-between gap-2 text-left',
+          `${className} flex items-center justify-between gap-2 text-left`,
           aberto ? 'border-omega-500 ring-2 ring-omega-500/25' : '',
           disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:border-slate-400',
         ].join(' ')}
         role="combobox"
+        aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={aberto}
         aria-controls={`${identificador}-painel`}

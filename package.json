@@ -27,7 +27,16 @@
     "semear:programacao": "node scripts/semearProgramacaoS1.js",
     "email:diario": "node scripts/enviarEmailDiario.js",
     "email:teste": "node scripts/testarEmail.js",
-    "email:diagnostico": "node scripts/diagnosticarBrevo.js"
+    "email:diagnostico": "node scripts/diagnosticarBrevo.js",
+    "test:bm": "node scripts/testarGeradorBm.js",
+    "test:bm:completo": "node --test --test-concurrency=2 \"modules/gerador-bm/tests/*.test.mjs\"",
+    "test:apropriacao": "node -r dotenv/config --test tests/apropriacao.test.js tests/apropriacaoDiaria.test.js tests/apropriacaoFluxo.integration.test.js tests/metrics.test.js tests/apropriacaoMetrics.integration.test.js tests/apropriacaoRdoTrack.test.js tests/apropriacaoTrack.integration.test.js",
+    "test:apropriacao:interface": "node scripts/testarApropriacaoInterface.cjs && node scripts/testarConcorrenciaApropriacao.cjs",
+    "db:teste:start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/bancoLocalTeste.ps1 Iniciar",
+    "db:teste:stop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/bancoLocalTeste.ps1 Parar",
+    "db:teste:status": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/bancoLocalTeste.ps1 Status",
+    "db:teste:acesso": "node scripts/prepararAcessoTeste.js",
+    "migrar:bm": "node scripts/migrarDadosGeradorBm.js"
   },
   "engines": {
     "node": ">=18"
@@ -46,6 +55,9 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.17",
+    "fake-indexeddb": "^6.2.8",
+    "happy-dom": "^21.0.4",
     "nodemon": "^3.1.0",
     "prisma": "^5.22.0"
   }
